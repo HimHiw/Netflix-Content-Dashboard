@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Streaming Content Dashboard</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@80..100,400..900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0c0c0e;--card:#17171a;--line:#2c2c31;--ink:#f5f5f6;--dim:#b0b0b8;--mov:#e23a50;--tv:#3f8fe0;--btn:#c9253b}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg);scroll-padding-top:150px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2{font-stretch:82%;font-weight:800;line-height:1.05;text-wrap:balance}
+h2{font-size:clamp(26px,3.4vw,36px)}h3{font-size:18px;font-weight:700}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.w{padding-inline:max(4vw,16px)}.dim{color:var(--dim)}.num{font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#top{position:sticky;top:0;z-index:9;background:#0c0c0e;border-bottom:1px solid var(--line)}
+nav{display:flex;align-items:center;gap:20px;overflow-x:auto;scrollbar-width:none}
+nav b{flex:none;font-stretch:80%;font-weight:900;font-size:20px;line-height:1.05;margin-right:6px}
+nav a{flex:none;color:var(--dim);text-decoration:none;min-height:46px;display:flex;align-items:center;gap:10px;border-bottom:3px solid transparent}
+nav svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;display:none;flex:none}
+nav a:hover{color:#fff}nav a[aria-current]{color:#fff;font-weight:700;border-color:var(--mov)}
+#f{display:flex;gap:8px;padding-block:8px 10px;overflow-x:auto;scrollbar-width:none}
+#f select,#f button{flex:none;height:44px;border:1px solid #3c3c43;background:#1c1c20;border-radius:6px;padding:0 10px;max-width:172px;font-size:16px}
+#f select.on{background:#fff;color:#111;border-color:#fff;font-weight:600}#f option{background:#1f1f23;color:#fff}
+#f button{background:none}#f button:disabled{opacity:.4;cursor:default}#f #person{background:#fff;color:#111}
+@media(max-width:999px){nav b span{display:none}}
+@media(min-width:1000px){body{padding-left:204px}html{scroll-padding-top:76px}
+nav{position:fixed;inset:0 auto 0 0;width:204px;flex-direction:column;align-items:stretch;gap:4px;background:#121214;border-right:1px solid var(--line);padding:22px 12px!important}
+nav b{font-size:24px;margin:0 10px 20px}nav a{border:0;border-radius:6px;padding:0 12px}nav svg{display:block}nav a[aria-current]{background:var(--btn)}nav a:not([aria-current]):hover{background:#1f1f23}.w{padding-inline:22px}}
+</style>
+<div id="top"><nav class="w" aria-label="Pages"><b>Streaming Content <span>Dashboard</span></b><a href="#overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/></svg>Overview</a><a href="#content"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM8 5v14M16 5v14M3 12h18"/></svg>Content</a><a href="#countries"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg>Countries and people</a><a href="#browse"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5"/></svg>Browse</a><a href="#findings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Findings</a></nav>
+<div id="f" class="w" role="group" aria-label="Filters"><select id="type" aria-label="Type"><option value="">Movies and TV</option><option value="0">Movies</option><option value="1">TV shows</option></select><select id="country" aria-label="Country"><option value="">All countries</option></select><select id="genre" aria-label="Genre"><option value="">All genres</option></select><select id="aud" aria-label="Audience"><option value="">All audiences</option><option value="0">Adults</option><option value="1">Teens</option><option value="2">Kids and family</option><option value="3">Not rated or unknown</option></select><select id="year" aria-label="Year added"><option value="">Any year added</option></select><button id="person" hidden></button><button id="reset" disabled>Clear filters</button></div></div>
+<p id="load" class="w" role="status" style="padding-block:40px">Loading the catalogue…</p>
+
+<main id="main" hidden>
+<section data-v="overview">
+<style>
+.hero{position:relative;overflow:hidden;padding-block:22px 70px;isolation:isolate}
+.wall{position:absolute;inset:-120px -40px auto 34%;z-index:-2;display:grid;grid-template-columns:repeat(9,minmax(64px,1fr));gap:8px;align-content:start;transform:rotate(-8deg)}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0c0c0e 34%,#0c0c0e99 62%,#0c0c0e1a),linear-gradient(0deg,#0c0c0e 6%,#0c0c0e00 60%)}
+.hero h1{font-size:clamp(30px,4vw,44px)}.hero p{margin-top:6px;max-width:52ch}
+.kpi{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:-52px;position:relative}
+.kpi>div{background:linear-gradient(160deg,#232328,#17171a);border:1px solid var(--line);border-radius:8px;padding:12px 14px 0;overflow:hidden;display:flex;flex-direction:column}
+.kpi strong{white-space:nowrap;font-size:clamp(25px,2.7vw,34px);font-weight:800;font-stretch:82%;line-height:1.1}.kpi span{font-size:14px}.kpi small{font-size:13px;color:var(--dim)}
+.kpi svg{width:calc(100% + 28px);height:34px;margin:8px -14px 0;display:block}
+.dash{display:grid;grid-template-columns:repeat(12,1fr);gap:12px;margin-top:12px}
+.s4{grid-column:span 4}.s5{grid-column:span 5}.s7{grid-column:span 7}.s8{grid-column:span 8}
+@media(max-width:1100px){.s4{grid-column:span 6}.s4.last,.s7,.s8{grid-column:1/-1}.s5{grid-column:span 6}.dash{grid-auto-flow:dense}.don{gap:10px}}@media(max-width:1100px) and (min-width:601px){.don svg{flex-basis:136px;width:136px;height:136px}}
+@media(max-width:760px){.kpi{grid-template-columns:repeat(6,1fr)}.kpi>div{grid-column:span 2}.kpi>div:nth-child(n+4){grid-column:span 3}}
+@media(max-width:600px){.kpi{grid-template-columns:1fr 1fr}.kpi>div:nth-child(n){grid-column:auto}.kpi>div:nth-child(1){grid-column:1/-1}.s4,.s5{grid-column:1/-1}.wall{inset-inline-start:10%;grid-template-columns:repeat(6,70px)}.hero::after{background:linear-gradient(#0c0c0eb3,#0c0c0e)}}
+.sec{padding-block:22px}.sec>h2+p{margin-top:6px;max-width:70ch}
+.g{display:grid;gap:12px;margin-top:16px}.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}
+.c{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px}.c>p{font-size:14px;margin-top:1px}.c h3{font-size:17px}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin-top:6px}.key i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px}
+svg text{fill:var(--dim);font:13px Archivo,Arial,sans-serif}svg text.v{fill:#fff;font-weight:600}
+.hit{fill:transparent;cursor:pointer}.hit:hover,.hit:focus-visible{fill:#ffffff14}
+#tip{position:fixed;z-index:20;pointer-events:none;background:#fff;color:#111;border-radius:4px;padding:8px 12px;font-size:14px;line-height:1.4;max-width:240px;white-space:pre-line}
+#map{width:100%;height:auto;display:block;margin-top:8px}#map path{stroke:#0c0c0e;stroke-width:.6}#map [data-k]{cursor:pointer}#map [data-k]:hover{stroke:#fff;stroke-width:1.4}#map .sel{stroke:#fff;stroke-width:2}
+.don{display:flex;align-items:center;gap:18px;margin-top:10px;flex-wrap:wrap}.don svg{flex:0 0 164px;width:164px;height:164px}.don svg text{text-anchor:middle}
+.don div{flex:1 1 120px}.don button{display:block;width:100%;min-height:44px;padding:6px 8px;border:0;border-radius:6px;background:none;text-align:left;font-size:14px;color:var(--dim)}.don button:hover,.don button[aria-pressed=true]{background:#ffffff14}
+.don b{display:block;font-size:22px;color:#fff;line-height:1.15}.don i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px}
+.heat{display:grid;grid-template-columns:42px repeat(12,minmax(0,1fr));gap:3px;margin-top:12px;font-size:13px}.heat span{display:grid;place-items:center;height:33px;border-radius:3px;color:var(--dim)}.heat .m{height:20px}.heat .y{justify-content:start}.heat .m{display:block;text-align:center}.heat .m b{font-weight:400}
+@media(max-width:600px){.heat{grid-template-columns:36px repeat(12,minmax(0,1fr));gap:2px}.heat .n{font-size:0}.heat .m b{display:none}}
+.rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 0 12px;margin-top:12px;scrollbar-width:thin;scrollbar-color:#4a4a52 transparent}
+.rail>*{flex:none;scroll-snap-align:start}
+.po{width:124px}.p{border-radius:5px;overflow:hidden;aspect-ratio:2/3;position:relative;display:flex;align-items:flex-end}
+.p svg{position:absolute;inset:0;width:100%;height:100%}.p span{position:relative;padding:10px 10px 0;margin-bottom:10px;font-weight:800;font-stretch:80%;font-size:16px;line-height:1.05;text-shadow:0 1px 6px #000b;overflow-wrap:break-word;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.wall .p span{display:none}.po small{display:block;color:var(--dim);font-size:13px;margin-top:6px}
+</style>
+<div class="hero w"><div class="wall" id="wall" aria-hidden="true"></div><h1 id="h"></h1><p id="hs"></p></div>
+<div class="w"><div class="kpi num" id="kpi"></div>
+<div class="dash">
+<div class="c s8"><h3>Titles added each year</h3><p class="dim">Select a year to filter. 2021 stops at 25 September.</p><svg id="yr" height="250" width="100%" role="group" aria-label="Titles added each year, movies and TV shows"></svg></div>
+<div class="c s4"><h3>Movies and TV shows</h3><p class="dim">Share of titles</p><div class="don num" id="dt"></div></div>
+<div class="c s7"><h3>Where titles come from</h3><p class="dim">Select a country to filter. Very small places are missing from the map.</p><svg id="map" viewBox="0 0 800 400" role="img" aria-label="World map of titles by country. The biggest countries are listed beside it."></svg><div class="key num" id="mk"></div></div>
+<div class="c s5"><h3>Top countries</h3><p class="dim">A title can belong to several</p><div class="bars" id="oc"></div></div>
+<div class="c s4"><h3>Top genres</h3><p class="dim">Most titles have more than one</p><div class="bars" id="og"></div></div>
+<div class="c s4"><h3>Who is it for?</h3><p class="dim">Audience, from the age rating</p><div class="bars" id="oa"></div></div>
+<div class="c s4 last"><h3>How long are movies?</h3><p class="dim">Movies by length in minutes</p><div class="bars" id="ol"></div></div>
+<div class="c" style="grid-column:1/-1"><h3>When titles were added</h3><p class="dim">Titles per month. Lighter means more.</p><div class="heat num" id="ht"></div></div>
+</div></div>
+<div class="sec w"><h2>Latest additions</h2><p class="dim">Poster art is generated for this project.</p><div class="rail" id="rn"></div></div>
+</section>
+
+<section data-v="content" hidden>
+<style>
+.b{display:grid;grid-template-columns:minmax(0,42%) 1fr;gap:10px;align-items:center;width:100%;min-height:31px;border:0;background:none;padding:3px 4px;text-align:left;border-radius:4px;font-size:15px;line-height:1.2}
+button.b:hover,.b[aria-pressed=true]{background:#ffffff14}.b[aria-pressed=true]{font-weight:700}
+.b>span:last-child{display:flex;align-items:center;gap:2px}.b i{height:15px;flex:0 1 auto}.b i:last-of-type{border-radius:0 4px 4px 0}.bars{margin-top:8px}
+.b em{font-style:normal;font-weight:600;flex:none;margin-left:6px}
+</style>
+<div class="sec w"><h2>What kind of content is it?</h2><p class="dim">Select a genre or audience to filter. <span class="now"></span></p><div class="key"><span><i style="background:var(--mov)"></i>Movies</span><span><i style="background:var(--tv)"></i>TV shows</span></div>
+<div class="g g2"><div class="c"><h3>Top genres</h3><p class="dim">Titles; most have more than one genre</p><div class="bars" id="cg"></div></div>
+<div class="c"><h3>Age ratings</h3><p class="dim">Titles per rating</p><div class="bars" id="cr"></div></div>
+<div class="c"><h3>Who is it for?</h3><p class="dim">Ratings grouped into audiences</p><div class="bars" id="ca"></div></div>
+<div class="c"><h3>How long are movies?</h3><p class="dim">Movies by length in minutes</p><div class="bars" id="cl"></div></div>
+<div class="c"><h3>How many seasons do shows have?</h3><p class="dim">TV shows by number of seasons</p><div class="bars" id="cs"></div></div>
+<div class="c"><h3>Busiest months for additions</h3><p class="dim">Full years only, 2008 to 2020</p><div class="bars" id="cm"></div></div></div></div>
+</section>
+
+<section data-v="countries" hidden>
+<style>
+.cmp select{height:44px;border:1px solid #4a4a52;background:#1f1f23;border-radius:4px;padding:0 12px;width:100%;font-weight:700}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:16px}.cmp dl{margin:16px 0 0}.cmp dt{color:var(--dim);font-size:14px}.cmp dd{margin:0 0 12px;font-size:clamp(24px,3.4vw,38px);font-weight:800;font-stretch:82%;line-height:1.1}
+.g3{display:flex;flex-wrap:wrap;gap:16px;margin-top:18px}.g3>*{flex:1 1 320px}.cmp ol{margin:4px 0 0;padding-left:20px}
+</style>
+<div class="sec w"><h2>Compare two countries</h2><p class="dim">This panel uses the whole catalogue and ignores the filters above.</p><div class="c g cmp num"><div><select id="ca1" aria-label="First country"></select><div id="p1"></div></div><div><select id="ca2" aria-label="Second country"></select><div id="p2"></div></div></div></div>
+<div class="sec w"><h2>Where titles come from and who is in them</h2><p class="dim">Select a bar to filter. <span class="now"></span></p><div class="key"><span><i style="background:var(--mov)"></i>Movies</span><span><i style="background:var(--tv)"></i>TV shows</span></div><div class="g3"><div class="c"><h3>Top countries</h3><p class="dim">Titles linked to each country</p><div class="bars" id="cc"></div></div><div class="c"><h3>Top actors</h3><p class="dim">Titles they appear in</p><div class="bars" id="pa"></div></div><div class="c"><h3>Top directors</h3><p class="dim">Titles they directed; director is missing for 30% of titles</p><div class="bars" id="pd"></div></div></div></div>
+</section>
+
+<section data-v="browse" hidden>
+<style>
+#q{width:min(100%,460px);height:48px;border:1px solid #4a4a52;border-radius:4px;background:#1f1f23;padding:0 14px;margin-top:14px;display:block}
+.po2{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:20px 12px;margin-top:18px}.po2 .po{width:auto}
+#more{display:block;margin:26px auto 0;height:48px;padding:0 26px;border:0;border-radius:4px;background:var(--btn);font-weight:700}
+</style>
+<div class="sec w"><h2>Browse the titles</h2><input id="q" type="search" placeholder="Search by title" aria-label="Search by title"><p id="bc" class="dim" style="margin-top:12px" role="status"></p><div class="po2" id="bl"></div><button id="more">Show more</button></div>
+</section>
+
+<section data-v="findings" hidden>
+<style>
+.fi{display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr);gap:8px 32px;padding-block:26px;border-top:1px solid var(--line)}
+.fi strong{white-space:nowrap;font-size:clamp(40px,4.6vw,56px);font-weight:900;font-stretch:80%;line-height:1;color:#fff}.fi p{max-width:68ch;margin-top:6px}
+@media(max-width:600px){.fi{grid-template-columns:1fr}}
+.lim{background:var(--btn);margin-top:20px;padding-block:32px}.lim ul{margin:12px 0 0;padding-left:20px;max-width:75ch}
+</style>
+<div class="sec w"><h2>What a content team should take from this</h2><p class="dim" style="margin-bottom:22px">Based on all 8,803 titles, whatever filters are set.</p><div id="fl" class="num"></div></div>
+<div class="lim w"><h2>What this data cannot tell us</h2><ul><li>There are no views, subscribers or revenue, so nothing here shows what is popular or profitable.</li><li>The file lists titles in the catalogue at September 2021. Titles removed before then are missing, so earlier years may be undercounted.</li><li>Country is missing for 831 titles, director for 2,633 and date added for 10.</li><li>Four duplicate listings were removed during cleaning.</li></ul></div>
+</section>
+<footer class="w dim" style="padding-block:28px;font-size:14px">Independent student project on a public dataset of Netflix titles. Not affiliated with or endorsed by Netflix.</footer>
+</main>
+<div id="tip" hidden></div>
+
+<script>{
+const COUNTRIES=["United States","South Africa","India","Ghana","Burkina Faso","United Kingdom","Germany","Ethiopia","Czech Republic","Mexico","Turkey","Australia","France","Finland","China","Canada","Japan","Nigeria","Spain","Belgium","South Korea","Singapore","Italy","Romania","Argentina","Venezuela","Hong Kong","Russia","Ireland","Nepal","New Zealand","Brazil","Greece","Jordan","Colombia","Switzerland","Israel","Taiwan","Bulgaria","Algeria","Poland","Saudi Arabia","Thailand","Indonesia","Egypt","Denmark","Kuwait","Netherlands","Malaysia","Vietnam","Hungary","Sweden","Lebanon","Syria","Philippines","Iceland","United Arab Emirates","Norway","Qatar","Mauritius","Austria","Cameroon","Palestine","Uruguay","Kenya","Chile","Luxembourg","Cambodia","Bangladesh","Portugal","Cayman Islands","Senegal","Serbia","Malta","Namibia","Bahamas","Angola","Peru","Mozambique","Belarus","Zimbabwe","Botswana","Puerto Rico","Jamaica","Pakistan","Cyprus","East Germany","West Germany","Guatemala","Liechtenstein","Morocco","Iran","Iraq","Malawi","Paraguay","Vatican City","Croatia","Uganda","Ukraine","Albania","Somalia","Sudan","Slovenia","Georgia","Soviet Union","Dominican Republic","Nicaragua","Lithuania","Armenia","Mongolia","Panama","Latvia","Slovakia","Samoa","Sri Lanka","Afghanistan","Azerbaijan","Cuba","Kazakhstan","Montenegro","Bermuda","Ecuador"];
+const GENRES=["Documentaries","International TV Shows","TV Dramas","TV Mysteries","Crime TV Shows","TV Action & Adventure","Docuseries","Reality TV","Romantic TV Shows","TV Comedies","TV Horror","Children & Family Movies","Dramas","Independent Movies","International Movies","British TV Shows","Comedies","Spanish-Language TV Shows","Thrillers","Romantic Movies","Music & Musicals","Horror Movies","Sci-Fi & Fantasy","TV Thrillers","Kids' TV","Action & Adventure","TV Sci-Fi & Fantasy","Classic Movies","Anime Features","Sports Movies","Anime Series","Korean TV Shows","Science & Nature TV","Teen TV Shows","Cult Movies","TV Shows","Faith & Spirituality","LGBTQ Movies","Stand-Up Comedy","Movies","Stand-Up Comedy & Talk Shows","Classic & Cult TV"];
+
+const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),N=n=>n.toLocaleString('en-IN'),pc=(a,b)=>b?(100*a/b).toFixed(1)+'%':'–';
+const AUD=['Adults','Teens','Kids and family','Not rated or unknown'],AM={'TV-MA':0,R:0,'NC-17':0,'TV-14':1,'PG-13':1,'TV-PG':2,PG:2,'TV-Y7':2,'TV-Y7-FV':2,'TV-Y':2,'TV-G':2,G:2};
+const MON='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '),YRS=[...Array(14)].map((_,i)=>2008+i),KEYS=['type','country','genre','aud','year'];
+let T=[],PP=[],MP=[],S={type:'',country:'',genre:'',aud:'',year:'',person:'',q:'',a:'',b:''},F=[],shown=48;
+const aud=t=>AM[t[4]]??3,yr=t=>+t[2].slice(0,4);
+const pass=(t,skip)=>(S.type===''||skip=='type'||t[1]==S.type)&&(S.country===''||skip=='country'||t[6].includes(+S.country))&&(S.genre===''||skip=='genre'||t[7].includes(+S.genre))&&(S.aud===''||skip=='aud'||aud(t)==S.aud)&&(S.year===''||skip=='year'||yr(t)==S.year)&&(S.person===''||skip=='person'||t[8].includes(+S.person)||t[9].includes(+S.person));
+const pool=k=>S[k]===''?F:T.filter(t=>pass(t,k));
+const count=(L,f)=>{const m=new Map;for(const t of L)for(const k of[].concat(f(t))){let r=m.get(k);r||m.set(k,r=[k,0,0]);r[1]++;t[1]||r[2]++}return[...m.values()].sort((a,b)=>b[1]-a[1]||(a[0]>b[0]?1:-1))};
+const avg=(L)=>L.length?L.reduce((a,t)=>a+t[5],0)/L.length:0;
+const set=(k,v)=>{S[k]=S[k]===String(v)?'':String(v);draw()};
+/* posters */
+const PAL=[['#7d1128','#f2855e'],['#12355b','#58b4d1'],['#3b1f4b','#e0719e'],['#5b2a10','#f0b254'],['#0f3d3e','#7cc6a4'],['#2b2d42','#b9c0d4'],['#6a040f','#f48c06'],['#1d3461','#fb8b7c']];
+const hash=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt())>>>0;return h};
+const ART=[(a,b)=>`<circle cx="70" cy="42" r="19" fill="${b}"/><path d="M0 92L30 58 52 80 74 52 100 84V150H0z" fill="#0006"/><path d="M0 112L38 84 66 108 100 92V150H0z" fill="#0008"/>`,(a,b)=>`<path d="M0 0H100V70H0z" fill="${b}" opacity=".85"/><path d="M6 78V40H22V28H36V52H46V18H60V46H72V34H88V78z" fill="${a}"/><path d="M0 70H100V150H0z" fill="#0007"/>`,(a,b)=>`<circle cx="50" cy="62" r="34" fill="${b}"/><path d="M0 62H100V68H0zM0 74H100V81H0zM0 87H100V96H0z" fill="${a}"/>`,(a,b)=>`<path d="M50 -5L96 100H4z" fill="${b}" opacity=".8"/><circle cx="50" cy="60" r="9" fill="#0009"/><path d="M36 100C36 78 42 70 50 70S64 78 64 100z" fill="#0009"/>`,(a,b)=>`<path d="M0 40Q25 20 50 40T100 40V150H0z" fill="${b}" opacity=".55"/><path d="M0 62Q25 44 50 62T100 62V150H0z" fill="${b}" opacity=".6"/><path d="M0 86Q25 68 50 86T100 86V150H0z" fill="${a}"/>`];
+const art=t=>{const h=hash(t[0]),[a,b]=PAL[h%8];return`<div class="p" style="background:${a}"><svg viewBox="0 0 100 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART[(h>>>5)%5](a,b)}</svg><span>${E(t[0])}</span></div>`};
+const poster=t=>`<div class="po">${art(t)}<small>${t[1]?'TV show':'Movie'}, ${t[3]}<br>${t[1]?t[5]+(t[5]>1?' seasons':' season'):t[5]+' min'}${t[4]?', '+E(t[4]):''}</small></div>`;
+/* bars: [label, total, movies, value] */
+const bars=(id,rows,key)=>{const m=Math.max(1,...rows.map(r=>r[1]));$(id).innerHTML=rows.some(r=>r[1])?rows.map(([l,n,mv,v])=>{const g=key?'button':'div',P=x=>x?`width:${74*x/m}%;min-width:2px`:'display:none';return`<${g} class="b" data-t="${E(l)}\nMovies: ${N(mv)}\nTV shows: ${N(n-mv)}"${key?` data-k="${key}" data-x="${v}" aria-pressed="${S[key]===String(v)}"`:''}><span>${E(l)}</span><span class="num"><i style="background:var(--mov);${P(mv)}"></i><i style="background:var(--tv);${P(n-mv)}"></i><em>${N(n)}</em></span></${g}>`}).join(''):'<p class="dim">Nothing matches these filters.</p>'};
+const top=(L,f,names,n)=>count(L,f).slice(0,n).map(([k,c,m])=>[names[k],c,m,k]);
+const fix=(L,f,names)=>{const m=new Map(count(L,f).map(r=>[r[0],r]));return names.map((l,i)=>[l,m.get(i)?.[1]||0,m.get(i)?.[2]||0,i])};
+/* map, donut, heat, sparklines */
+const RED=['#4a1f28','#7a2433','#ad2f43','#e23a50','#ff8f9c'],CUT=[1,10,50,200,1000],step=(n,C)=>{let i=-1;for(const c of C)if(n>=c)i++;return i};
+const map=P=>{const c=new Map(count(P,t=>t[6]).map(r=>[r[0],r]));$('map').innerHTML=MP.map(([n,d])=>{const k=COUNTRIES.indexOf(n),q=c.get(k);return[k,`<path d="${d}" fill="${q?RED[step(q[1],CUT)]:'#26262b'}"${k<0?'':` data-k="country" data-x="${k}"`} class="${S.country===String(k)?'sel':''}" data-t="${E(n)}\n${q?`Titles: ${N(q[1])}\nMovies: ${N(q[2])}\nTV shows: ${N(q[1]-q[2])}`:'No titles'}"/>`]}).sort((a,b)=>(String(a[0])===S.country)-(String(b[0])===S.country)).map(x=>x[1]).join('');
+$('mk').innerHTML='<span class="dim">Titles</span>'+['1 to 9','10 to 49','50 to 199','200 to 999','1,000 or more'].map((l,i)=>`<span><i style="background:${RED[i]}"></i>${l}</span>`).join('')};
+const donut=P=>{const n=P.length,m=P.filter(t=>!t[1]).length,C=2*Math.PI*62,a=n?m/n:0,g=a>0&&a<1?3:0,arc=(o,f,c)=>f?`<circle cx="82" cy="82" r="62" fill="none" stroke="${c}" stroke-width="24" stroke-dasharray="${Math.max(0,C*f-g)} ${C}" stroke-dashoffset="${-C*o}" transform="rotate(-90 82 82)"/>`:'';
+$('dt').innerHTML=`<svg viewBox="0 0 164 164" role="img" aria-label="Movies ${pc(m,n)}, TV shows ${pc(n-m,n)}">${n?arc(0,a,'var(--mov)')+arc(a,1-a,'var(--tv)'):arc(0,1,'#26262b')}<text class="v" x="82" y="85" style="font-size:25px;font-weight:800">${N(n)}</text><text x="82" y="103">titles</text></svg><div>${[['Movies',m,'mov'],['TV shows',n-m,'tv']].map(([l,c,k],i)=>`<button data-k="type" data-x="${i}" aria-pressed="${S.type===String(i)}"><i style="background:var(--${k})"></i>${l}<b>${pc(c,n)}</b>${N(c)} titles</button>`).join('')}</div>`};
+const heat=P=>{const c=new Map(count(P.filter(t=>t[2]>='2016'),t=>t[2].slice(0,7)).map(r=>[r[0],r])),M=Math.max(1,...[...c.values()].map(r=>r[1]));
+$('ht').innerHTML='<span></span>'+MON.map(m=>`<span class="m">${m[0]}<b>${m.slice(1)}</b></span>`).join('')+[2016,2017,2018,2019,2020,2021].map(y=>`<span class="y">${y}</span>`+MON.map((m,i)=>{const r=c.get(y+'-'+String(i+1).padStart(2,'0')),n=r?r[1]:0,na=y==2021&&i>8,k=n?Math.min(4,Math.floor(n/M*5)):-1;return`<span class="n" style="${na?'border:1px dashed #3c3c43':`background:${k<0?'#26262b':RED[k]};color:${k==4?'#111':'#fff'}`}" data-t="${m} ${y}\n${na?'After the data ends':'Titles: '+N(n)}">${na?'':n}</span>`}).join('')).join('')};
+const spark=(v,c)=>{const M=Math.max(...v),x=i=>i*100/(v.length-1),y=q=>30-26*(M?q/M:0),l=v.map((q,i)=>`${x(i)} ${y(q)}`).join('L');return`<svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path d="M${l}L100 34L0 34z" fill="${c}" opacity=".22"/><path d="M${l}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`};
+/* year chart */
+const chart=()=>{const s=$('yr'),W=s.clientWidth;if(!W)return;const P=pool('year'),D=YRS.map(y=>[0,1].map(k=>P.filter(t=>yr(t)==y&&t[1]==k).length)),M=Math.max(1,...D.map(d=>d[0]+d[1])),H=250,b=H-28,h=b-30,x=W/14,w=Math.min(46,x*.68),sm=W<560;
+s.innerHTML=[.5,1].map(q=>`<line x1="0" x2="${W}" y1="${b-h*q}" y2="${b-h*q}" stroke="#2c2c31"/>`).join('')+`<line x1="0" x2="${W}" y1="${b}" y2="${b}" stroke="#55555e"/>`+D.map(([m,t],i)=>{const cx=x*i+x/2,l=cx-w/2,hm=h*m/M,ht=h*t/M,o=S.year!==''&&S.year!=YRS[i]?.35:1,g=m&&t&&ht>3?2:0;return`<g opacity="${o}"><rect x="${l}" y="${b-hm}" width="${w}" height="${hm}" fill="var(--mov)"/><rect x="${l}" y="${b-hm-ht}" width="${w}" height="${Math.max(0,ht-g)}" rx="3" fill="var(--tv)"/>${!sm||m+t>M*.12?`<text class="v" text-anchor="middle" x="${cx}" y="${b-hm-ht-8}"${sm?' style="font-size:11px"':''}>${N(m+t)}</text>`:''}<text text-anchor="middle" x="${cx}" y="${H-7}">${sm?"’"+String(YRS[i]).slice(2):YRS[i]}</text></g><rect class="hit" tabindex="0" role="button" aria-pressed="${S.year==YRS[i]}" aria-label="${YRS[i]}: ${m} movies, ${t} TV shows" data-k="year" data-x="${YRS[i]}" data-t="${YRS[i]}${i==13?' (to 25 Sep)':''}\nMovies: ${N(m)}\nTV shows: ${N(t)}\nTotal: ${N(m+t)}" x="${x*i}" y="0" width="${x}" height="${H}"/>`}).join('')};
+/* compare */
+const cmp=(id,v)=>{const L=T.filter(t=>t[6].includes(+v)),m=L.filter(t=>!t[1]);$(id).innerHTML=`<dl>${[['Titles',N(L.length)],['Movies',pc(m.length,L.length)],['Average movie length',m.length?Math.round(avg(m))+' min':'–'],['For adults',pc(L.filter(t=>!aud(t)).length,L.length)],['For kids and family',pc(L.filter(t=>aud(t)==2).length,L.length)]].map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl><p class="dim" style="font-size:14px">Top genres</p><ol>${top(L,t=>t[7],GENRES,3).map(r=>`<li>${E(r[0])}</li>`).join('')}</ol>`};
+const browse=()=>{const q=S.q.trim().toLowerCase(),L=q?F.filter(t=>t[0].toLowerCase().includes(q)):F;$('bc').textContent=L.length?`${N(L.length)} titles, newest additions first`:'No titles match. Try another search or clear the filters.';$('bl').innerHTML=L.slice(0,shown).map(poster).join('');$('more').hidden=L.length<=shown};
+function draw(){
+ F=T.filter(t=>pass(t));const n=F.length,m=F.filter(t=>!t[1]),s=F.filter(t=>t[1]),any=KEYS.concat('person').some(k=>S[k]!=='');
+ for(const k of KEYS){$(k).value=S[k];$(k).classList.toggle('on',S[k]!=='')}
+ $('person').hidden=S.person==='';if(S.person!=='')$('person').textContent=PP[S.person]+' ×';$('reset').disabled=!any;
+ for(const e of document.querySelectorAll('.now'))e.textContent=any?`Showing ${N(n)} of ${N(T.length)} titles.`:'';
+ const what=[S.person!==''&&PP[S.person],S.country!==''&&COUNTRIES[S.country],S.genre!==''&&GENRES[S.genre],S.aud!==''&&AUD[S.aud],S.type!==''&&(S.type=='0'?'Movies':'TV shows'),S.year!==''&&'Added in '+S.year].filter(Boolean);
+ $('h').textContent=!any?'Seven in ten titles are movies':n?what.join(', '):'No titles match';
+ $('hs').textContent=!any?'A look inside 8,803 Netflix titles: what is there, how it grew and where the gaps are.':n?`${N(n)} titles, ${pc(n,T.length)} of the catalogue.`:'Clear a filter to see titles again.';
+ const Y=[2015,2016,2017,2018,2019,2020,2021],by=(L,f)=>Y.map(y=>f(L.filter(t=>yr(t)==y))),ln=L=>L.length;
+ $('kpi').innerHTML=[['Titles',N(n),any?pc(n,T.length)+' of catalogue':'In the catalogue',by(F,ln),'#b9b9c3'],['Movies',N(m.length),pc(m.length,n)+' of titles',by(m,ln),'var(--mov)'],['TV shows',N(s.length),pc(s.length,n)+' of titles',by(s,ln),'var(--tv)'],['Movie length',m.length?avg(m).toFixed(1)+' min':'–','Average',by(m,avg),'var(--mov)'],['Seasons',s.length?avg(s).toFixed(2):'–','Average per show',by(s,avg),'var(--tv)']].map(k=>`<div data-t="${k[0]} by year added\n${Y.map((y,i)=>y+': '+(k[3][i]%1?k[3][i].toFixed(1):N(k[3][i]))).join('\n')}"><span>${k[0]}</span><strong>${k[1]}</strong><small>${k[2]}</small>${spark(k[3],k[4])}</div>`).join('');
+ $('wall').innerHTML=(n?[...Array(36)].map((_,i)=>F[(i*37)%n]):[]).map(art).join('');
+ const pcn=pool('country'),pg=pool('genre'),pa=pool('aud'),pp=pool('person');
+ const LB=['Under 30','30 to 59','60 to 89','90 to 119','120 to 149','150 and over'],len=fix(m,t=>Math.min(5,t[5]/30|0),LB);
+ chart();donut(pool('type'));map(pcn);heat(F);$('rn').innerHTML=F.slice(0,18).map(poster).join('')||'<p class="dim">Nothing matches these filters.</p>';
+ bars('oc',top(pcn,t=>t[6],COUNTRIES,8),'country');bars('og',top(pg,t=>t[7],GENRES,6),'genre');bars('oa',fix(pa,aud,AUD),'aud');bars('ol',len);
+ bars('cg',top(pg,t=>t[7],GENRES,12),'genre');bars('cr',count(F,t=>t[4]||'Missing'));bars('ca',fix(pa,aud,AUD),'aud');bars('cl',len);
+ bars('cs',fix(s,t=>Math.min(6,t[5])-1,['1 season','2 seasons','3 seasons','4 seasons','5 seasons','6 or more']));
+ bars('cm',fix(F.filter(t=>t[2]&&yr(t)<2021),t=>+t[2].slice(5,7)-1,MON));
+ bars('cc',top(pcn,t=>t[6],COUNTRIES,10),'country');bars('pa',top(pp,t=>t[9],PP,10),'person');bars('pd',top(pp,t=>t[8],PP,10),'person');
+ cmp('p1',S.a);cmp('p2',S.b);browse()}
+const route=()=>{const v=[...document.querySelectorAll('[data-v]')],h=location.hash.slice(1),c=v.some(e=>e.dataset.v==h)?h:'overview';v.forEach(e=>e.hidden=e.dataset.v!=c);document.querySelectorAll('nav a').forEach(a=>a.hash=='#'+c?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));$('f').hidden=c=='findings';scrollTo(0,0);if(T.length)chart()};
+const FI=[['69.6%','Movies carry the catalogue','6,128 of 8,803 titles are movies and 2,675 are TV shows.','Decide whether that balance is intended before planning new additions.'],
+['2,014','Additions peaked in 2019','2,014 titles were added in 2019 and 1,879 in 2020, a fall of 6.7%. 2021 is a part year, so it should not be compared.','Track additions by month, so a slowdown is seen early.'],
+['84','India is strong in movies and thin in TV','India is the second-biggest country with 1,046 titles, but only 84 are TV shows. That is 92.0% movies, against 74.6% for the United States.','Test whether Indian audiences want more local series.'],
+['45.5%','Adults get the most, families the least','4,006 titles are rated for adults, 2,650 for teens and 2,058 for kids and family.','Check kids and family coverage in each main market.'],
+['67.0%','Most shows have a single season','1,793 of 2,675 TV shows have only one season. Some are new or limited series, which this data cannot separate.','Compare one-season shows with viewing data before renewing or cancelling.'],
+['126 min','Indian movies run about half an hour longer','The average Indian movie lasts 126 minutes and the average United States movie 94.','Show running time clearly when recommending across countries.']];
+$('fl').innerHTML=FI.map(f=>`<article class="fi"><strong>${f[0]}</strong><div><h3>${f[1]}</h3><p>${f[2]}</p><p><b>Suggestion:</b> ${f[3]}</p></div></article>`).join('');
+const opt=(id,A)=>$(id).insertAdjacentHTML('beforeend',A.map((c,i)=>[c,i]).sort((a,b)=>a[0].localeCompare(b[0])).map(([c,i])=>`<option value="${i}">${E(c)}</option>`).join(''));
+opt('country',COUNTRIES);opt('genre',GENRES);opt('ca1',COUNTRIES);opt('ca2',COUNTRIES);$('year').insertAdjacentHTML('beforeend',YRS.slice().reverse().map(y=>`<option>${y}</option>`).join(''));
+S.a=String(COUNTRIES.indexOf('India'));S.b=String(COUNTRIES.indexOf('United States'));
+for(const k of KEYS)$(k).onchange=e=>{S[k]=e.target.value;shown=48;draw()};
+$('ca1').onchange=e=>{S.a=e.target.value;cmp('p1',S.a)};$('ca2').onchange=e=>{S.b=e.target.value;cmp('p2',S.b)};
+$('person').onclick=()=>set('person',S.person);$('reset').onclick=()=>{for(const k of KEYS.concat('person'))S[k]='';shown=48;draw()};
+$('q').oninput=e=>{S.q=e.target.value;shown=48;browse()};$('more').onclick=()=>{shown+=48;browse()};
+const pick=e=>{const b=e.target.closest('[data-k]');if(b){const{k,x}=b.dataset,box=b.parentElement.id;shown=48;set(k,x);document.querySelector(`#${box} [data-k="${k}"][data-x="${x}"]`)?.focus({preventScroll:true})}};
+$('main').addEventListener('click',pick);$('yr').addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();pick(e)}});
+const tip=$('tip');$('main').addEventListener('pointermove',e=>{const t=e.pointerType!='touch'&&e.target.closest('[data-t]')?.dataset.t;tip.hidden=!t;if(t){tip.textContent=t;tip.style.left=Math.min(innerWidth-170,e.clientX+14)+'px';tip.style.top=Math.min(innerHeight-tip.offsetHeight-8,e.clientY+14)+'px'}});$('main').addEventListener('pointerleave',()=>tip.hidden=true);
+addEventListener('hashchange',route);const ro=new ResizeObserver(()=>T.length&&chart());ro.observe($('yr'));
+const boot=async d=>{Object.assign(S,d?.S||{});try{
+ const get=async(u,base,all)=>{const r=await fetch(u);if(!r.ok)throw 0;const rd=r.body.getReader(),c=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;c.push(value);n+=value.length;$('load').textContent=`Loading the catalogue… ${Math.round((base+n)/1024)} KB`}return JSON.parse(await new Blob(c).text())};
+ T=await get('titles.json',0);PP=await get('people.json',1e6);MP=await get('map.json',1.7e6);
+ $('ca1').value=S.a;$('ca2').value=S.b;$('q').value=S.q;$('load').hidden=true;$('main').hidden=false;route();draw()}catch(e){$('load').textContent='The catalogue could not be loaded. Reload the page to try again.';console.error(e)}};
+boot();
+}</script></body></html>
